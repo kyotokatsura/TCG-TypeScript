@@ -4,134 +4,635 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="LTC">
-<meta name="theme-color" content="#0e1013">
-<title>LTC タイムコード出力</title>
-<link rel="icon" type="image/png" href="favicon-64.png">
+<meta name="apple-mobile-web-app-title" content="LTC GEN">
+<meta name="theme-color" content="#111317">
+<title>LTC Generator (iPhone)</title>
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="manifest" href="manifest.json">
 <style>
-/* VOICE: 放送機材のパネル。落ち着いた暗色、必要なところだけ赤
-   IDEA: タイムコード・ジェネレーターの前面パネル（大きな表示＋少数のキー）
-   PICTURE: 画面上部いっぱいの TC 表示そのもの
-   COLOUR and TYPE: 黒 #0e1013 / パネル #171a1f / 赤 #ff4d3d / 注意 #ffb15c。TC は等幅
-   LAYOUT: 縦 1 列（iPhone）、iPad では表示の下に 2 列 */
-:root{color-scheme:dark;--bg:#0e1013;--panel:#171a1f;--line:#2a2f37;--track:#3a3f47;--fg:#e8eaed;--dim:#8b929c;--acc:#ff4d3d;--amber:#ffb15c;
-  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--fg)}
-body{font:16px/1.45 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip;
-  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-main{max-width:860px;margin:0 auto}
-.head{font-size:13px;font-weight:700;color:var(--dim)}
-#tc{font:700 clamp(34px,13.4vw,124px)/1.05 var(--mono);letter-spacing:-.02em;margin:6px 0 4px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.sub{font:13px/1.5 var(--mono);color:var(--dim);overflow-wrap:anywhere}
-#diff.warn{color:var(--amber)}
-.bar{display:flex;align-items:center;gap:12px;margin:16px 0 6px;flex-wrap:wrap}
-button{font:inherit;font-weight:700;color:var(--fg);background:var(--panel);border:2px solid var(--track);border-radius:10px;min-height:46px;padding:0 14px;cursor:pointer;touch-action:manipulation}
-button:active{filter:brightness(.85)}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-#go{background:var(--acc);border-color:var(--acc);color:#fff;font-size:18px;min-width:150px;min-height:54px}
-#go.on{background:var(--panel);color:var(--acc)}
-#lamp{width:14px;height:14px;border-radius:50%;background:var(--track);flex:none}
-#lamp.on{background:var(--acc)}
-#regen{line-height:1.1;font-size:13px;color:var(--dim);min-height:54px;width:84px}
-#regen.on{background:var(--amber);border-color:var(--amber);color:#1a1408}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px;margin-top:12px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
-.card h2{margin:0 0 10px;font-size:13px;color:var(--dim);font-weight:700}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.row+.row,.row+.row3{margin-top:10px}
-.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.row3 button{padding:0 6px}
-.seg{display:flex;border:2px solid var(--track);border-radius:10px;overflow:hidden;flex:1}
-.seg button{flex:1;border:0;border-radius:0;background:transparent;color:var(--dim);min-height:42px}
-.seg button+button{border-left:2px solid var(--track)}
-.seg button.sel{background:#2a2f37;color:var(--fg)}
-.chk{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;user-select:none}
-.chk input{appearance:none;width:22px;height:22px;border:2px solid var(--dim);border-radius:5px;margin:0;display:grid;place-content:center;flex:none}
-.chk input:checked{background:var(--acc);border-color:var(--acc)}
-.chk input:checked::after{content:"";width:11px;height:6px;border:solid #fff;border-width:0 0 2.5px 2.5px;transform:translateY(-2px) rotate(-45deg)}
-input[type=text]{font:16px var(--mono);color:var(--fg);background:#0f1215;border:1px solid var(--track);border-radius:8px;min-height:44px;padding:0 10px;width:9.5em}
-input.bad{border-color:var(--acc)}
-#preset{font-size:22px;width:100%;text-align:center;min-height:50px}
-#pstart{color:var(--acc);border-color:var(--acc)}
-.lvl{display:flex;justify-content:space-between;align-items:baseline}
-.lvl b{font-size:17px}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:transparent;margin:4px 0 0}
-input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(var(--acc),var(--acc)) 0/var(--p,50%) 100% no-repeat,var(--track)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--acc);margin-top:-8px}
-input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--track)}
-input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:var(--acc)}
-input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:var(--acc)}
-#ofsSet.pending{color:var(--amber);border-color:var(--amber)}
-.small{min-height:44px;padding:0 10px;font-size:14px}
-#status{white-space:pre-wrap;font:12.5px/1.6 var(--mono);color:var(--dim);margin-top:14px;overflow-wrap:anywhere}
-.note{font-size:13px;color:var(--dim);margin:14px 0 0;line-height:1.6}
-.note b{color:var(--fg)}
+  :root {
+    --bg: #111317; --panel: #1b1e24; --line: #3a3f47; --fg: #e8eaed; --dim: #8a9099;
+    --acc: #ff4b3e; --amber: #ffb15c;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); overflow-x: hidden; max-width: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Segoe UI", sans-serif; }
+  body { padding: calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 14px)
+                  calc(env(safe-area-inset-bottom) + 20px) calc(env(safe-area-inset-left) + 14px); }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  .head { font-size: 11px; font-weight: 700; color: var(--dim); letter-spacing: .02em; }
+  .tc { font-family: var(--mono); font-weight: 800; color: #fff; line-height: 1.05;
+        font-size: 48px; margin: 6px 0 4px; font-variant-numeric: tabular-nums;
+        white-space: nowrap; letter-spacing: -.02em; overflow: hidden; }
+  .sub { font-family: var(--mono); font-size: 12px; color: var(--dim); white-space: pre-wrap; min-height: 1.3em; overflow-wrap: anywhere; }
+  .sub.warn { color: var(--amber); }
+  .row { display: flex; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  button { font: inherit; font-weight: 700; color: var(--fg); background: var(--panel);
+           border: 2px solid var(--line); border-radius: 8px; padding: 9px 10px; cursor: pointer;
+           touch-action: manipulation; }
+  button:active { filter: brightness(1.25); }
+  .start { background: var(--acc); border-color: var(--acc); color: #fff; font-size: 17px;
+           flex: 1 1 0; min-width: 0; padding: 12px 10px; }
+  .start.on { background: var(--panel); color: var(--acc); }
+  .lamp { width: 12px; height: 12px; border-radius: 50%; background: #3a3f47; flex: 0 0 auto; }
+  .lamp.on { background: var(--acc); }
+  .regen { font-size: 12px; line-height: 1.15; color: var(--dim); width: 70px; padding: 6px 4px; flex: 0 0 auto; }
+  .regen.on { background: var(--amber); border-color: var(--amber); color: #1a1408; }
+  .row.nw { flex-wrap: nowrap; }
+  .row.nw input { flex: 1 1 0; min-width: 0; width: 0; }
+  .row.nw button { flex: 0 0 auto; padding: 9px 10px; }
+  .cap { font-size: 12px; color: var(--dim); margin: 14px 0 -6px; }
+  .card .cap { margin-top: 14px; }
+  @media (max-width: 380px) {
+    .row.nw button, #pcBtn { font-size: 14px; padding: 8px 8px; }
+    input[type=text], input[type=number] { font-size: 16px; padding: 8px 6px; }
+    .seg button { padding: 8px 10px; }
+  }
+  .red { color: var(--acc); border-color: var(--acc); }
+  .pend { color: var(--amber); border-color: var(--amber); }
+  .label { font-size: 12px; color: var(--dim); white-space: nowrap; }
+  .card .label { white-space: normal; }
+  .seg { display: inline-flex; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; padding: 8px 12px; color: var(--dim); }
+  .seg button.sel { background: #2b3038; color: var(--fg); }
+  input[type=text], input[type=number] {
+    font-family: var(--mono); font-size: 17px; color: var(--fg); background: #0c0d10;
+    border: 1px solid var(--line); border-radius: 6px; padding: 8px 8px; width: 9.2em; }
+  input.bad { border-color: var(--acc); }
+  input[type=number] { width: 6em; }
+  .card { background: var(--panel); border-radius: 12px; padding: 14px 16px; margin-top: 14px; }
+  .card .top { display: flex; justify-content: space-between; align-items: baseline; }
+  .card .top b { font-size: 16px; }
+  .card .top span { font-size: 15px; color: var(--dim); }
+  .card .top span.val { color: var(--fg); font-weight: 700; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 30px;
+                      background: transparent; margin: 8px 0 0; }
+  input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px;
+      background: linear-gradient(to right, var(--acc) var(--p, 50%), #3a3f47 var(--p, 50%)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px;
+      border-radius: 50%; background: var(--acc); margin-top: -8px; border: 0; }
+  input[type=range]::-moz-range-track { height: 8px; border-radius: 4px; background: #3a3f47; }
+  input[type=range]::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--acc); }
+  input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: var(--acc); border: 0; }
+  .chk { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; user-select: none; cursor: pointer; }
+  .chk i { width: 20px; height: 20px; border-radius: 4px; border: 2px solid var(--line); display: inline-grid;
+           place-items: center; font-style: normal; font-size: 14px; color: #fff; }
+  .chk.on i { background: var(--acc); border-color: var(--acc); }
+  .status { font-family: var(--mono); font-size: 11px; color: var(--dim); margin-top: 14px; white-space: pre-wrap; line-height: 1.5; overflow-wrap: anywhere; }
+  .note { font-size: 12px; color: var(--dim); margin-top: 14px; line-height: 1.6; }
+  .note b { color: var(--fg); }
+  .msg { font-size: 12.5px; color: var(--amber); margin-top: 6px; min-height: 1em; }
 </style>
 </head>
 <body>
-<main>
-  <div class="head" id="head">DEVICE TIME → AUDIO LTC · 29.97 fps DROP FRAME</div>
-  <div id="tc">--:--:--;--</div>
-  <div class="sub" id="clock">&nbsp;</div>
-  <div class="sub" id="diff">&nbsp;</div>
+<div class="wrap">
+  <div class="head" id="head">PC TIME → AUDIO LTC · 29.97 fps DROP FRAME</div>
+  <div class="tc"><span id="tc">--:--:--;--</span></div>
+  <div class="sub" id="clock">PC TIME</div>
+  <div class="sub" id="diff"></div>
 
-  <div class="bar">
-    <button id="go">▶ 出力開始</button>
-    <span id="lamp"></span>
-    <button id="regen">REGEN<br>(JAM)</button>
+  <div class="row">
+    <button class="start" id="startBtn">▶ 出力開始</button>
+    <div class="lamp" id="lamp"></div>
+    <button class="regen" id="regenBtn">REGEN<br>(JAM)</button>
   </div>
 
-  <div class="grid">
-    <section class="card">
-      <h2>タイムコード</h2>
-      <div class="row">
-        <div class="seg" id="dfSeg"><button data-v="df" class="sel">DF ドロップ</button><button data-v="ndf">NDF</button></div>
-      </div>
-      <div class="row">
-        <label class="chk"><input type="checkbox" id="utc">UTC で出力（オフ = ローカル時刻）</label>
-      </div>
-      <h2 style="margin-top:12px">プリセット</h2>
-      <div class="row">
-        <input type="text" id="preset" value="10:00:00;00" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="プリセット">
-      </div>
-      <div class="row3">
-        <button id="pset">PRESET</button>
-        <button id="pstart">START</button>
-        <button id="pcBack">時刻に戻す</button>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2>音声出力</h2>
-      <div class="row">
-        <div class="seg" id="chSeg"><button data-v="L">L</button><button data-v="R">R</button><button data-v="LR" class="sel">L+R</button></div>
-      </div>
-      <div class="row" style="display:block">
-        <div class="lvl"><span class="sub">出力レベル</span><b id="lvlVal">-10 dBFS</b></div>
-        <input type="range" id="lvl" min="-40" max="0" step="1" value="-10" aria-label="出力レベル">
-      </div>
-      <h2 style="margin-top:6px">時刻補正（ms・＋で先行）</h2>
-      <div class="row">
-        <button class="small" data-d="-10">−10</button><button class="small" data-d="-1">−1</button>
-        <input type="text" id="ofs" value="0" inputmode="text" autocomplete="off" spellcheck="false" aria-label="時刻補正 ms" style="width:5.5em;text-align:right">
-        <button class="small" data-d="1">+1</button><button class="small" data-d="10">+10</button>
-      </div>
-      <div class="row3" style="grid-template-columns:1fr 1fr"><button id="ofsSet">補正</button><button id="ofsClr">補正無</button></div>
-    </section>
+  <div class="row">
+    <span class="label">タイムコード</span>
+    <div class="seg" id="dfSeg"><button data-v="DF" class="sel">DF</button><button data-v="NDF">NDF</button></div>
+    <span class="chk" id="utcChk"><i></i>UTC</span>
   </div>
 
-  <div id="status">停止中</div>
-  <p class="note">iPhone / iPad: <b>ヘッドホン端子（変換アダプタ）か USB オーディオインターフェース</b>から出力します。出力中は画面を点けたままにしてください（スリープ・他のアプリへの切り替えで止まることがあります）。マナーモードのときは iOS 17 以降なら鳴ります。音量ボタンでも出力レベルが変わります。端末の時刻は「設定 → 一般 → 日付と時刻 → 自動設定」をオンにしてください。</p>
-</main>
-<script>"use strict";(()=>{var m=29.97002997002997,W=80*m,N=W*2,V=2589408,q=24*3600*30,j=[0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1],g=(s,t)=>Math.floor(s/t),x=(s,t)=>(s%t+t)%t;function Y(s){s=x(s,V);let t=g(s,17982),e=s-t*17982;return s+=18*t+(e<2?0:2*g(e-2,1798)),[g(s,108e3)%24,g(s,1800)%60,g(s,30)%60,s%30]}var E=s=>String(s).padStart(2,"0");function A(s,t=!0){let[e,n,r,o]=s;return`${E(e)}:${E(n)}:${E(r)}${t?";":":"}${E(o)}`}function v(s,t){return t?Y(s):(s=x(s,q),[g(s,108e3)%24,g(s,1800)%60,g(s,30)%60,s%30])}function w(s,t,e=1){if(t)return s;let n=Math.max(1,Math.trunc(e))*1e3,r=g(s,n)*n;return g(r*1001,1e3)+(s-r)}function U(s,t,e=1){let n=Math.floor(s*m);return v(w(n,t,e),t)}function D(s,t=0,e=!0){let[n,r,o,a]=s,i=new Array(80).fill(0),l=(h,c,d)=>{for(let T=0;T<d;T++)i[h+T]=c>>T&1},u=h=>t>>>4*h&15;l(0,a%10,4),l(4,u(0),4),l(8,g(a,10),2),i[10]=e?1:0,i[11]=0,l(12,u(1),4),l(16,o%10,4),l(20,u(2),4),l(24,g(o,10),3),i[27]=0,l(28,u(3),4),l(32,r%10,4),l(36,u(4),4),l(40,g(r,10),3),i[43]=0,l(44,u(5),4),l(48,n%10,4),l(52,u(6),4),l(56,g(n,10),2),i[58]=0,i[59]=0,l(60,u(7),4);for(let h=0;h<16;h++)i[64+h]=j[h];return i.reduce((h,c)=>h+c,0)%2&&(i[27]=1),i}function G(s){let t=new Float32Array(160),e=1;for(let n=0;n<s.length;n++)e=-e,t[2*n]=e,s[n]&&(e=-e),t[2*n+1]=e;return t}function S(s){return-new Date(s*1e3).getTimezoneOffset()*60}function F(s,t){return x(t?s:s+S(s),86400)}function y(){return(performance.timeOrigin+performance.now())/1e3}function B(s,t,e=1){let n=s*m,r=Math.floor(n),[o,a,i,l]=v(w(r,t,e),t),h=o*3600+a*60+i+(l+(n-r))/30-s;return h>43200?h-=86400:h<-43200&&(h+=86400),h}function P(s,t){let e=s.trim(),n;if(/[:;.,\s]/.test(e)?n=e.split(/[:;.,\s]+/):/^\d{8}$/.test(e)?n=[0,2,4,6].map(l=>e.slice(l,l+2)):n=null,!n||n.length!==4||!n.every(l=>/^\d+$/.test(l)))throw new Error("hh:mm:ss:ff \u306E\u5F62\u3067\u5165\u529B\u3057\u3066\u304F\u3060\u3055\u3044");let[r,o,a,i]=n.map(l=>parseInt(l,10));if(!(r>=0&&r<24&&o>=0&&o<60&&a>=0&&a<60&&i>=0&&i<30))throw new Error("\u7BC4\u56F2\u5916\u3067\u3059\uFF08\u6642 0-23 / \u5206\u30FB\u79D2 0-59 / \u30D5\u30EC\u30FC\u30E0 0-29\uFF09");return t&&a===0&&i<2&&o%10!==0&&(i=2),[r,o,a,i]}function _(s,t){let[e,n,r,o]=s,a=(e*3600+n*60+r)*30+o;if(!t)return a;let i=e*60+n;return a-2*(i-g(i,10))}var C=class{constructor(){this.level=-10;this.channelMode="LR";this.utc=!1;this.gmtoff=0;this.drop=!0;this.resync=1;this.userOffset=0;this.freerun=!1;this.off=null;this.offUse=null;this.fr=null;this.freerunOrigin=null;this.anchor=null;this.onState=null;this.cache=new Map;this.sig=new Float32Array(0)}handle(t){if(t.t==="cfg"){let{t:e,...n}=t;Object.assign(this,n)}else t.t==="off"?this.off=t.off:t.t==="origin"&&(this.freerunOrigin=t.origin,t.reset&&(this.fr=null,this.anchor=null,this.emit()))}emit(){this.onState?.({t:"state",fr:this.fr,anchor:this.anchor})}ssm(t){return this.utc?x(t,86400):x(t+this.gmtoff,86400)}labelIndex(t){return this.anchor?this.anchor[1]+(t-this.anchor[0]):w(t,this.drop,this.resync)}halves(t){let e=`${t}|${this.drop}|${this.anchor}`,n=this.cache.get(e);return n||(n=G(D(v(this.labelIndex(t),this.drop),0,this.drop)),this.cache.set(e,n),this.cache.size>64&&this.cache.delete(this.cache.keys().next().value)),n}tcSeconds(t){if(this.freerun&&this.fr===null&&this.offUse!==null){let e=this.offUse,n=this.userOffset,r=t+e+n,o=this.ssm(r),a=Math.floor(o*m),i=this.freerunOrigin,l;if(i&&i[2]===this.drop&&i[0]!==null){let[u,h]=i,c=r-(o-a/m)-n;l=Math.floor(h+(c-u)*m+.5),this.freerunOrigin=null}else l=this.labelIndex(a);this.anchor=[a,l],this.fr=[e,r,o,n],this.emit()}else!this.freerun&&this.fr!==null&&(this.fr=null,this.anchor=null,this.emit());if(this.fr){let[e,n,r,o]=this.fr;return r+(t+e+o-n)}return this.offUse=this.off,this.ssm(t+(this.offUse??0)+this.userOffset)}process(t,e,n,r){for(let h of t)h.fill(0,0,e);if(this.off===null)return;let o=this.tcSeconds(n);this.sig.length<e&&(this.sig=new Float32Array(e));let a=this.sig,i=10**(this.level/20),l=NaN,u=null;for(let h=0;h<e;h++){let c=Math.floor((o+h/r)*N),d=Math.floor(c/160);d!==l&&(l=d,u=this.halves(d)),a[h]=u[c-d*160]*i}t.length===1?t[0].set(a.subarray(0,e)):(this.channelMode!=="R"&&t[0].set(a.subarray(0,e)),this.channelMode!=="L"&&t[1].set(a.subarray(0,e)))}};var z="ltc-worklet.js",L=class{constructor(){this.cfg={level:-10,channelMode:"LR",utc:!1,gmtoff:S(Date.now()/1e3),drop:!0,userOffset:0,freerun:!1};this.freerunOrigin=null;this.ctx=null;this.node=null;this.gen=null;this.timer=0;this.off=null;this.fr=null;this.anchor=null;this.hist=[];this.win=[];this.driftPpm=null;this.latency=0;this.dacSupported=!0;this.method="";this.sampleRate=0;this.error="";this.onState=t=>{this.fr=t.fr,this.anchor=t.anchor}}get level(){return this.cfg.level}set level(t){this.set({level:t})}get channelMode(){return this.cfg.channelMode}set channelMode(t){this.set({channelMode:t})}get utc(){return this.cfg.utc}set utc(t){this.set({utc:t})}get drop(){return this.cfg.drop}set drop(t){this.set({drop:t})}get userOffset(){return this.cfg.userOffset}set userOffset(t){this.set({userOffset:t})}get freerun(){return this.cfg.freerun}set freerun(t){this.set({freerun:t})}post(t){this.node instanceof AudioWorkletNode?this.node.port.postMessage(t):this.gen?.handle(t)}set(t){Object.assign(this.cfg,t),this.post({t:"cfg",...t})}get running(){return this.ctx!==null}get interrupted(){return this.ctx!==null&&this.ctx.state!=="running"}async start(){this.stop(),this.error="";try{let o=navigator.audioSession;o&&(o.type="playback")}catch{}let t=new AudioContext({latencyHint:"playback"});this.ctx=t;let e=t.resume();this.off=null,this.fr=null,this.anchor=null,this.hist=[],this.win=[],this.driftPpm=null,this.dacSupported=!0,this.sampleRate=t.sampleRate;let n=[{t:"cfg",...this.cfg,gmtoff:S(y())},{t:"origin",origin:this.freerunOrigin,reset:!0}],r=null;try{if(!t.audioWorklet)throw new Error("AudioWorklet \u975E\u5BFE\u5FDC");await t.audioWorklet.addModule(z);let o=new AudioWorkletNode(t,"ltc-generator",{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});o.port.onmessage=a=>this.onState(a.data),r=o,this.method="AudioWorklet"}catch{let o=new C;o.onState=this.onState;let a=t.createScriptProcessor(4096,0,2);a.onaudioprocess=i=>{let l=i.outputBuffer,u=Array.from({length:l.numberOfChannels},(h,c)=>l.getChannelData(c));o.process(u,l.length,i.playbackTime,l.sampleRate)},this.gen=o,r=a,this.method="ScriptProcessor"}if(this.ctx===t){this.node=r;for(let o of n)this.post(o);this.freerunOrigin=null,r.connect(t.destination),await e.catch(()=>{}),this.measure(),this.timer=window.setInterval(()=>this.measure(),50)}}stop(){if(clearInterval(this.timer),this.node)try{this.node.disconnect()}catch{}this.ctx&&this.ctx.close().catch(()=>{}),this.node=null,this.gen=null,this.ctx=null,this.off=null}resume(){this.ctx&&this.ctx.state!=="running"&&this.ctx.resume().catch(()=>{})}measure(){let t=this.ctx;if(!t||t.state!=="running")return;let e=y(),n=(t.baseLatency||0)+(t.outputLatency||0),r,o=typeof t.getOutputTimestamp=="function"?t.getOutputTimestamp():null;if(o&&o.contextTime&&o.performanceTime&&o.contextTime>0)r=(performance.timeOrigin+o.performanceTime)/1e3-o.contextTime,this.latency=Math.max(0,t.currentTime-o.contextTime-(e-(performance.timeOrigin+o.performanceTime)/1e3)),this.dacSupported=!0;else{for(this.dacSupported=!1,this.latency=n,this.win.push([e,e-t.currentTime]);this.win.length&&e-this.win[0][0]>1;)this.win.shift();if(this.win.length<5)return;r=Math.min(...this.win.map(i=>i[1]))+n}let a=t.currentTime;if(this.off===null||Math.abs(r-this.off)>.05?(this.off=r,this.hist=[]):this.off+=.02*(r-this.off),this.hist.push([a,this.off]),this.hist.length>3e3&&this.hist.splice(0,this.hist.length-3e3),this.hist.length>500){let[i,l]=this.hist[0],[u,h]=this.hist[this.hist.length-1];u-i>20&&(this.driftPpm=(h-l)/(u-i)*1e6)}this.post({t:"off",off:this.off}),this.post({t:"cfg",gmtoff:S(e)})}setOrigin(t){this.fr=null,this.anchor=null,this.post({t:"origin",origin:t,reset:!0})}clearOrigin(){this.freerunOrigin=null,this.post({t:"origin",origin:null,reset:!1})}onAir(){if(!this.ctx||this.off===null)return null;let t=y()-this.off,e;if(this.fr){let[a,i,l,u]=this.fr;e=l+(t+a+u-i)}else{let a=t+this.off+this.cfg.userOffset;e=this.cfg.utc?x(a,86400):x(a+S(a),86400)}let n=e*m,r=Math.floor(n);return[this.anchor?this.anchor[1]+(r-this.anchor[0]):w(r,this.cfg.drop,1),n-r]}};var f=s=>document.getElementById(s),J="#ffb15c",b={get(s,t){try{return localStorage.getItem("ltc."+s)??t}catch{return t}},set(s,t){try{localStorage.setItem("ltc."+s,t)}catch{}}},H=class{constructor(){this.a=new L;this.regen=!1;this.gen=null;this.presetHold=null;this.presetMsg="";this.statusMsg="";this.wake=null;this.starting=!1;this.el={head:f("head"),tc:f("tc"),clock:f("clock"),diff:f("diff"),go:f("go"),lamp:f("lamp"),regen:f("regen"),utc:f("utc"),preset:f("preset"),lvl:f("lvl"),lvlVal:f("lvlVal"),ofs:f("ofs"),ofsSet:f("ofsSet"),status:f("status")};this.a.drop=b.get("drop","1")==="1",this.a.utc=b.get("utc","0")==="1",this.a.channelMode=b.get("ch","LR"),this.a.level=Number(b.get("lvl","-10"))||-10,this.a.userOffset=(Number(b.get("ofs","0"))||0)/1e3,this.el.preset.value=b.get("preset","10:00:00;00"),this.el.utc.checked=this.a.utc,this.el.lvl.value=String(this.a.level),this.el.ofs.value=String(Math.round(this.a.userOffset*1e3)),this.segSel("dfSeg",this.a.drop?"df":"ndf"),this.segSel("chSeg",this.a.channelMode),this.el.go.onclick=()=>this.toggle(),this.el.regen.onclick=()=>this.toggleRegen(),f("pset").onclick=()=>this.doPreset(),f("pstart").onclick=()=>this.doPresetStart(),f("pcBack").onclick=()=>this.backToPc(),this.el.preset.onkeydown=e=>{e.key==="Enter"&&(this.doPreset(),this.el.preset.blur())},this.seg("dfSeg",e=>{this.a.drop=e==="df",b.set("drop",this.a.drop?"1":"0"),this.apply()}),this.seg("chSeg",e=>{this.a.channelMode=e,b.set("ch",e)}),this.el.utc.onchange=()=>{this.a.utc=this.el.utc.checked,b.set("utc",this.a.utc?"1":"0")},this.el.lvl.oninput=()=>{this.a.level=Number(this.el.lvl.value),b.set("lvl",this.el.lvl.value),this.drawLevel()},this.el.ofs.oninput=()=>this.ofsPending(),this.el.ofs.onkeydown=e=>{e.key==="Enter"&&(this.setOffset(),this.el.ofs.blur())},this.el.ofsSet.onclick=()=>this.setOffset(),f("ofsClr").onclick=()=>{this.el.ofs.value="0",this.setOffset()},document.querySelectorAll("button[data-d]").forEach(e=>{e.onclick=()=>{let n=Number(this.el.ofs.value)||0;this.el.ofs.value=String(Math.max(-2e3,Math.min(2e3,Math.round(n+Number(e.dataset.d))))),this.ofsPending()}}),document.addEventListener("visibilitychange",()=>{document.visibilityState==="visible"&&this.a.running&&(this.a.resume(),this.keepAwake(!0))}),document.addEventListener("pointerdown",()=>{this.a.interrupted&&this.a.resume()}),this.apply(),this.drawLevel(),this.ofsPending();let t=()=>{this.tick(),requestAnimationFrame(t)};requestAnimationFrame(t)}segSel(t,e){f(t).querySelectorAll("button").forEach(n=>n.classList.toggle("sel",n.dataset.v===e))}seg(t,e){f(t).querySelectorAll("button").forEach(n=>{n.onclick=()=>{this.segSel(t,n.dataset.v),e(n.dataset.v)}})}apply(){if(this.el.head.textContent="DEVICE TIME \u2192 AUDIO LTC \xB7 29.97 fps "+(this.a.drop?"DROP FRAME":"NON-DROP FRAME"),!this.el.preset.classList.contains("bad"))try{this.el.preset.value=A(P(this.el.preset.value,this.a.drop),this.a.drop)}catch{}}drawLevel(){let t=Number(this.el.lvl.value);this.el.lvlVal.textContent=`${t} dBFS`,this.el.lvl.style.setProperty("--p",`${(t+40)/40*100}%`)}ofsPending(){let t=Number(this.el.ofs.value.replace("\u2212","-")),e=!Number.isFinite(t)||Math.abs(t/1e3-this.a.userOffset)>1e-9;this.el.ofsSet.classList.toggle("pending",e)}setOffset(){let t=Number(this.el.ofs.value.replace("\u2212","-"));if(this.el.ofs.value.trim()===""||!Number.isFinite(t)){this.el.ofs.value=String(Math.round(this.a.userOffset*1e3)),this.ofsPending();return}t=Math.max(-2e3,Math.min(2e3,t)),this.el.ofs.value=String(t),this.a.userOffset=t/1e3,b.set("ofs",String(t)),this.ofsPending()}setRegen(t){this.regen!==t&&this.toggleRegen()}toggleRegen(){this.regen=!this.regen,this.a.freerun=this.regen,this.el.regen.classList.toggle("on",this.regen),this.el.regen.innerHTML=this.regen?"REGEN<br>ON":"REGEN<br>(JAM)",this.regen||(this.presetHold=null)}parsePreset(){let t=this.a.drop;try{let e=P(this.el.preset.value,t);return this.el.preset.classList.remove("bad"),this.el.preset.value=A(e,t),b.set("preset",this.el.preset.value),this.presetMsg="",[_(e,t),t]}catch(e){return this.presetMsg=`PRESET: ${e.message}`,this.el.preset.classList.add("bad"),null}}doPreset(){let t=this.parsePreset();t&&(this.setRegen(!0),this.presetHold=t)}doPresetStart(){let t=this.presetHold??this.parsePreset();if(!t)return;let[e,n]=t;if(this.presetHold=null,this.setRegen(!0),this.a.running){let r=[y()+.05,e,n];this.a.setOrigin(r),this.gen=r}else this.gen=[y(),e,n]}backToPc(){this.setRegen(!1),this.presetHold=null,this.gen=null,this.a.clearOrigin(),this.presetMsg=""}async toggle(){if(!this.starting){if(this.a.running)this.a.stop(),this.keepAwake(!1);else{this.apply();let t=this.a.drop,e=this.regen&&this.gen&&this.gen[2]===t?this.gen:null;if(this.regen&&this.presetHold&&this.presetHold[1]===t){let n=this.presetHold;this.presetHold=null,e=[y()+.05,n[0],n[1]]}this.a.freerunOrigin=e,this.starting=!0;try{await this.a.start(),this.statusMsg="",this.keepAwake(!0)}catch(n){this.a.stop(),this.statusMsg=`\u97F3\u58F0\u3092\u958B\u59CB\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F: ${n.message}`}finally{this.starting=!1}}this.updateButton()}}async keepAwake(t){try{t&&!this.wake&&navigator.wakeLock?(this.wake=await navigator.wakeLock.request("screen"),this.wake.addEventListener?.("release",()=>{this.wake=null})):!t&&this.wake&&(await this.wake.release(),this.wake=null)}catch{}}updateButton(){let t=this.a.running;this.el.go.textContent=t?"\u25A0 \u505C\u6B62":"\u25B6 \u51FA\u529B\u958B\u59CB",this.el.go.classList.toggle("on",t)}tick(){let t=this.a,e=y(),n=t.drop,r=t.utc,o=F(e,r),a=t.running&&!t.interrupted?t.onAir():null,i=t.userOffset,l=!t.running&&this.presetHold&&this.presetHold[1]===n?this.presetHold:null;if(l)a=[l[0],0];else if(!a&&this.regen&&this.gen&&this.gen[2]===n){let p=this.gen[1]+(e-this.gen[0])*m;a=[Math.floor(p),p-Math.floor(p)]}else a&&(this.gen=[e,a[0]+a[1],n]);let u,h;if(a){let[p,$]=a;u=v(p,n),h=u[0]*3600+u[1]*60+u[2]+(u[3]+$)/30-o,h=h>43200?h-86400:h<-43200?h+86400:h}else{let p=F(e+i,r);u=U(p,n,1),h=B(p,n,1)+i}this.el.tc.textContent=A(u,n);let c=new Date(e*1e3),d=(p,$)=>String(r?p:$).padStart(2,"0"),T=r?`${c.getUTCFullYear()}-${d(c.getUTCMonth()+1,0)}-${d(c.getUTCDate(),0)}`:`${c.getFullYear()}-${d(0,c.getMonth()+1)}-${d(0,c.getDate())}`;this.el.clock.textContent=`DEVICE TIME  ${T} ${d(c.getUTCHours(),c.getHours())}:${d(c.getUTCMinutes(),c.getMinutes())}:${d(c.getUTCSeconds(),c.getSeconds())}.${String(Math.floor(e%1*1e3)).padStart(3,"0")}${r?" UTC":""}`;let O=h*m,R;if(Math.abs(h)<10)R=`${O>=0?"+":""}${O.toFixed(1)} \u30D5\u30EC\u30FC\u30E0\uFF08${h>=0?"+":""}${(h*1e3).toFixed(0)} ms\uFF09`;else{let p=Math.abs(h);R=`${h>=0?"+":"-"}${Math.floor(p/3600)}:${String(Math.floor(p%3600/60)).padStart(2,"0")}:${(p%60).toFixed(1).padStart(4,"0")}`}let k="";l?k="  \uFF0F PRESET \u5F85\u6A5F\u4E2D\uFF08START \u304B\u51FA\u529B\u958B\u59CB\u3067\u3053\u306E\u5024\u304B\u3089\uFF09":t.running&&this.presetHold&&this.presetHold[1]===n?k=`  \uFF0F PRESET \u6E96\u5099 ${A(v(this.presetHold[0],n),n)}\uFF08START \u3067\u53CD\u6620\uFF09`:this.regen?k=(t.running?"  \uFF0F REGEN \u4E2D\uFF08\u5408\u308F\u305B\u76F4\u3055\u306A\u3044\uFF09":"  \uFF0F REGEN \u4E2D\uFF08\u505C\u6B62\u4E2D\u3082\u5185\u90E8\u3067\u7D99\u7D9A\uFF09")+(Math.abs(i)>=5e-4?"\u30FB\u6642\u523B\u88DC\u6B63\u306F\u7121\u52B9":""):Math.abs(i)>=5e-4&&(k=`  \uFF08\u6642\u523B\u88DC\u6B63 ${i>=0?"+":""}${(i*1e3).toFixed(0)} ms \u8FBC\u307F\uFF09`),this.el.diff.textContent=`TC \u2212 DEVICE TIME  ${R}`+(O>=.5?"  TC \u304C\u9032\u307F":O<=-.5?"  TC \u304C\u9045\u308C":"")+k,this.el.diff.style.color=Math.abs(O)>=3?J:"",this.el.lamp.classList.toggle("on",t.running&&!t.interrupted&&Math.floor(e*2)%2===0);let M=[];if(this.presetMsg&&M.push(this.presetMsg),t.running)if(t.interrupted)M.push("\u3010\u97F3\u58F0\u3011iOS \u306B\u3088\u308A\u4E00\u6642\u505C\u6B62\u4E2D\uFF08\u753B\u9762\u3092\u30BF\u30C3\u30D7\u3059\u308B\u3068\u518D\u958B\u3057\u307E\u3059\uFF09");else{let p=t.driftPpm!==null?`${t.driftPpm>=0?"+":""}${t.driftPpm.toFixed(1)} ppm\uFF08\u81EA\u52D5\u88DC\u6B63\u4E2D\uFF09`:"\u8A08\u6E2C\u4E2D\u2026";M.push(`\u3010\u97F3\u58F0\u3011\u51FA\u529B\u4E2D  ${t.sampleRate} Hz  ${t.method}`),M.push(`       \u51FA\u529B\u9045\u5EF6 ${(t.latency*1e3).toFixed(1)} ms${t.dacSupported?"":"\uFF08\u63A8\u5B9A\u5024\uFF09"}   \u30AF\u30ED\u30C3\u30AF\u5DEE ${p}`)}else this.statusMsg&&M.push("\u3010\u97F3\u58F0\u3011"+this.statusMsg);M.length||M.push("\u505C\u6B62\u4E2D");let I=M.join(`
-`);this.el.status.textContent!==I&&(this.el.status.textContent=I)}};window.ltcApp=new H;})();
-</script>
+  <div class="cap">プリセット</div>
+  <div class="row nw">
+    <input type="text" id="preset" value="10:00:00;00" inputmode="numeric" autocomplete="off">
+    <button id="presetBtn">PRESET</button>
+    <button id="pstartBtn" class="red">START</button>
+  </div>
+  <div class="row">
+    <button id="pcBtn">PC TIMEに戻す</button>
+  </div>
+  <div class="msg" id="msg"></div>
+
+  <div class="card">
+    <div class="top"><b>出力レベル</b><span class="val" id="lvlVal">-10 dBFS</span></div>
+    <input type="range" id="lvl" min="-40" max="0" step="1" value="-10">
+  </div>
+
+  <div class="card">
+    <div class="row" style="margin-top:0">
+      <span class="label">出力チャンネル</span>
+      <div class="seg" id="chSeg"><button data-v="L" class="sel">L</button><button data-v="R">R</button><button data-v="LR">L+R</button></div>
+    </div>
+    <div class="cap">PC TIME補正（ms・＋で先行）</div>
+    <div class="row nw">
+      <input type="number" id="ofs" value="0" step="1" min="-2000" max="2000" inputmode="numeric">
+      <button id="ofsSet">補正</button>
+      <button id="ofsClr">補正無</button>
+    </div>
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <div class="note">
+    <b>使い方</b>：iPhone のイヤホン端子（Lightning／USB-C → 3.5mm 変換）や USB オーディオから LTC が出ます。<br>
+    ・出力中は<b>この画面を開いたまま</b>にしてください（画面ロック・別アプリに切り替えると止まります）。
+      自動ロックは「設定 → 画面表示と明るさ → 自動ロック → なし」にしておくと確実です。<br>
+    ・消音スイッチ（マナーモード）がオンでも出るようにしていますが、出ない場合はオフにしてください。<br>
+    ・受け側の TC が一定量ずれる場合は PC TIME補正で合わせます（REGEN・PRESET 中は無効）。<br>
+    ・iPhone の時計は「設定 → 一般 → 日付と時刻 → 自動設定」がオンだと正確です。
+  </div>
+</div>
+
 <script>
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+"use strict";
+// ======================================================================= LTC コア（Python 版 ltc_core.py と同じ計算）
+const FPS = 30000 / 1001;
+const DF_DAY = 2589408, NDF_DAY = 24 * 3600 * 30;
+const SYNC = [0,0,1,1,1,1,1,1,1,1,1,1,1,1,0,1];
+const mod = (a, b) => ((a % b) + b) % b;
+
+function frameToDF(n) {
+  n = mod(n, DF_DAY);
+  const d = Math.floor(n / 17982), m = n % 17982;
+  n += 18 * d + (m < 2 ? 0 : 2 * Math.floor((m - 2) / 1798));
+  return [Math.floor(n / 108000) % 24, Math.floor(n / 1800) % 60, Math.floor(n / 30) % 60, n % 30];
+}
+function labelToTC(m, drop) {
+  if (drop) return frameToDF(m);
+  m = mod(m, NDF_DAY);
+  return [Math.floor(m / 108000) % 24, Math.floor(m / 1800) % 60, Math.floor(m / 30) % 60, m % 30];
+}
+// 29.97 の実フレーム番号 → ラベル番号（NDF は 1000 フレームごとに PC 時刻へ合わせ直す）
+function frameLabel(n, drop) {
+  if (drop) return n;
+  const start = Math.floor(n / 1000) * 1000;
+  return Math.floor(start * 1001 / 1000) + (n - start);
+}
+function tcToLabel(tc, drop) {
+  const [hh, mm, ss, ff] = tc;
+  const nominal = (hh * 3600 + mm * 60 + ss) * 30 + ff;
+  if (!drop) return nominal;
+  const tm = hh * 60 + mm;
+  return nominal - 2 * (tm - Math.floor(tm / 10));
+}
+const p2 = v => String(v).padStart(2, "0");
+const tcString = (tc, drop) => `${p2(tc[0])}:${p2(tc[1])}:${p2(tc[2])}${drop ? ";" : ":"}${p2(tc[3])}`;
+
+function parseTC(text, drop) {
+  const t = text.trim();
+  let parts = null;
+  if (/[:;.,\s]/.test(t)) parts = t.split(/[:;.,\s]+/);
+  else if (/^\d{8}$/.test(t)) parts = [t.slice(0, 2), t.slice(2, 4), t.slice(4, 6), t.slice(6, 8)];
+  if (!parts || parts.length !== 4 || !parts.every(p => /^\d+$/.test(p))) throw new Error("hh:mm:ss:ff の形で入力してください");
+  let [hh, mm, ss, ff] = parts.map(Number);
+  if (!(hh < 24 && mm < 60 && ss < 60 && ff < 30)) throw new Error("範囲外です（時 0-23 / 分・秒 0-59 / フレーム 0-29）");
+  if (drop && ss === 0 && ff < 2 && mm % 10 !== 0) ff = 2;      // DF に無いラベルは ;02 に
+  return [hh, mm, ss, ff];
+}
+
+function buildWord(tc, drop) {
+  const [hh, mm, ss, ff] = tc, b = new Array(80).fill(0);
+  const put = (pos, val, len) => { for (let i = 0; i < len; i++) b[pos + i] = (val >> i) & 1; };
+  put(0, ff % 10, 4); put(8, Math.floor(ff / 10), 2);
+  b[10] = drop ? 1 : 0;
+  put(16, ss % 10, 4); put(24, Math.floor(ss / 10), 3);
+  put(32, mm % 10, 4); put(40, Math.floor(mm / 10), 3);
+  put(48, hh % 10, 4); put(56, Math.floor(hh / 10), 2);
+  for (let i = 0; i < 16; i++) b[64 + i] = SYNC[i];
+  if (b.reduce((a, v) => a + v, 0) % 2) b[27] = 1;               // 極性補正ビット
+  return b;
+}
+function biphase(bits) {                                           // 160 ハーフセル (+1/-1)
+  const h = new Float32Array(160);
+  let lvl = 1;
+  for (let i = 0; i < 80; i++) {
+    lvl = -lvl; h[2 * i] = lvl;
+    if (bits[i]) lvl = -lvl;
+    h[2 * i + 1] = lvl;
+  }
+  return h;
+}
+function gmtoff(epoch, utc) { return utc ? 0 : -new Date(epoch * 1000).getTimezoneOffset() * 60; }
+function ssm(epoch, utc) { return mod(epoch + gmtoff(epoch, utc), 86400); }
+
+// ======================================================================= 音声エンジン（Web Audio、バッファを時刻指定で並べる）
+class LTCOut {
+  constructor() {
+    this.ctx = null; this.running = false;
+    this.drop = true; this.utc = false; this.level = -10; this.chan = "L";
+    this.userOffset = 0;          // 秒（PC TIME のときだけ使う）
+    this.off = null;              // AudioContext の時刻 → その音が鳴る実時刻（エポック秒）
+    this.offTarget = null;
+    this.est = [];
+    this.modes = [];              // [{tc0, freerun, P0}] 新しいものが後ろ
+    this.cache = new Map();
+    this.jams = 0; this.underruns = 0; this.tsSupported = false;
+    this.CHUNK = 2048; this.LOOKAHEAD = 0.22;
+  }
+  halves(m) {
+    const key = m * 2 + (this.drop ? 1 : 0);
+    let h = this.cache.get(key);
+    if (!h) {
+      h = biphase(buildWord(labelToTC(m, this.drop), this.drop));
+      this.cache.set(key, h);
+      if (this.cache.size > 64) this.cache.delete(this.cache.keys().next().value);
+    }
+    return h;
+  }
+  modeAt(t) {
+    for (let i = this.modes.length - 1; i >= 0; i--) if (t >= this.modes[i].tc0) return this.modes[i];
+    return this.modes[0];
+  }
+  // AudioContext 時刻 t の位置（ラベル番号＋フレーム内位置）
+  posAt(t, off, mode) {
+    mode = mode || this.modeAt(t);
+    if (mode.freerun) return mode.P0 + (t - mode.tc0) * FPS;
+    const e = t + off + this.userOffset;
+    const sec = mod(e + this._gm, 86400);
+    const f = sec * FPS, n = Math.floor(f);
+    return frameLabel(n, this.drop) + (f - n);
+  }
+  measure() {
+    const c = this.ctx; if (!c) return;
+    let e = null;
+    if (typeof c.getOutputTimestamp === "function") {
+      const ts = c.getOutputTimestamp();
+      if (ts && ts.contextTime > 0 && ts.performanceTime > 0) {
+        const skew = Date.now() - (performance.timeOrigin + performance.now());   // 壁時計とのずれ
+        e = (performance.timeOrigin + ts.performanceTime + skew) / 1000 - ts.contextTime;
+        this.tsSupported = true;
+      }
+    }
+    if (e === null) e = Date.now() / 1000 - c.currentTime - (c.outputLatency || c.baseLatency || 0);
+    this.est.push(e);
+    if (this.est.length > 41) this.est.shift();
+    const s = [...this.est].sort((a, b) => a - b);
+    this.offTarget = s[Math.floor(s.length / 2)];
+  }
+  async start(origin) {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      try { this.ctx = new AC({ sampleRate: 48000, latencyHint: "interactive" }); }
+      catch (_) { this.ctx = new AC(); }
+    }
+    await this.ctx.resume();
+    this.sr = this.ctx.sampleRate;
+    this.est = []; this.jams = 0; this.underruns = 0; this.cache.clear();
+    for (let i = 0; i < 12; i++) { this.measure(); await new Promise(r => setTimeout(r, 25)); }
+    this.off = this.offTarget;
+    this.nextS = Math.ceil((this.ctx.currentTime + 0.12) * this.sr);
+    const t0 = this.nextS / this.sr;
+    this._gm = gmtoff(t0 + this.off, this.utc);
+    let m;
+    if (origin && origin.preset != null) m = { tc0: t0, freerun: true, P0: origin.preset };
+    else if (origin && origin.gen) m = { tc0: t0, freerun: true, P0: origin.gen.P + (t0 + this.off - origin.gen.e0) * FPS };
+    else if (origin && origin.regen) m = { tc0: t0, freerun: true, P0: this.posAt(t0, this.off, { freerun: false }) };
+    else m = { tc0: t0, freerun: false };
+    this.modes = [m];
+    this.startT = t0; this.running = true;
+    this.timer = setInterval(() => this.pump(), 20);
+    this.pump();
+  }
+  stop() {
+    this.running = false;
+    clearInterval(this.timer);
+    for (const s of this.sources || []) { try { s.stop(); } catch (_) {} }
+    this.sources = [];
+    if (this.ctx) this.ctx.suspend().catch(() => {});
+  }
+  // 次に作るバッファの先頭から新しい数え方にする
+  setMode(m) {
+    if (!this.running) return;
+    const t0 = this.nextS / this.sr;
+    m.tc0 = t0;
+    if (m.freerun && m.P0 == null) m.P0 = this.posAt(t0, this.off);
+    this.modes.push(m);
+    while (this.modes.length > 1 && this.modes[1].tc0 <= this.ctx.currentTime - 1) this.modes.shift();
+  }
+  pump() {
+    if (!this.running) return;
+    const c = this.ctx;
+    if (c.state !== "running") { c.resume().catch(() => {}); }
+    this.measure();
+    if (this.nextS / this.sr < c.currentTime + 0.01) {           // 間に合わなかった（画面ロック等）
+      this.underruns++;
+      this.nextS = Math.ceil((c.currentTime + 0.1) * this.sr);
+    }
+    this.sources = (this.sources || []).filter(s => s._end > c.currentTime);
+    while (this.nextS / this.sr < c.currentTime + this.LOOKAHEAD) this.renderChunk();
+  }
+  renderChunk() {
+    const c = this.ctx, N = this.CHUNK, sr = this.sr, s0 = this.nextS, t0 = s0 / sr;
+    // 時刻の対応を少しずつ寄せる（最大 200ppm）。大きくずれたら一気に合わせる（JAM）
+    const off0 = this.off;
+    let off1 = off0;
+    const mode = this.modeAt(t0), pcMode = !mode.freerun;
+    const err = this.offTarget - off0;
+    if (Math.abs(err) > 0.02) {
+      this.off = this.offTarget;
+      if (pcMode && t0 - this.startT > 2) this.jams++;
+    } else {
+      const step = Math.max(-N / sr * 2e-4, Math.min(N / sr * 2e-4, err));
+      off1 = off0 + step;
+      this.off = off1;
+    }
+    const offA = Math.abs(err) > 0.02 ? this.off : off0, offB = this.off;
+    this._gm = gmtoff(t0 + offA, this.utc);
+    const buf = c.createBuffer(2, N, sr);
+    const L = buf.getChannelData(0), R = buf.getChannelData(1);
+    const amp = Math.pow(10, this.level / 20);
+    const nextMode = this.modes.find(m => m.tc0 > t0 && m.tc0 < t0 + N / sr);
+    let curM = -1, curH = null;
+    for (let i = 0; i < N; i++) {
+      const t = (s0 + i) / sr;
+      const md = (nextMode && t >= nextMode.tc0) ? nextMode : mode;
+      const P = this.posAt(t, offA + (offB - offA) * (i / N), md);
+      const m = Math.floor(P);
+      if (m !== curM) { curM = m; curH = this.halves(m); }
+      let hi = Math.floor((P - m) * 160); if (hi > 159) hi = 159;
+      const v = curH[hi] * amp;
+      L[i] = this.chan !== "R" ? v : 0;
+      R[i] = this.chan !== "L" ? v : 0;
+    }
+    const src = c.createBufferSource();
+    src.buffer = buf; src.connect(c.destination); src.start(t0);
+    src._end = t0 + N / sr;
+    (this.sources = this.sources || []).push(src);
+    this.nextS += N;
+  }
+  // 今まさに鳴っている位置
+  onAir() {
+    if (!this.running || this.offTarget == null) return null;
+    const t = Date.now() / 1000 - this.offTarget;
+    if (t < this.startT) return null;
+    this._gm = gmtoff(t + this.off, this.utc);
+    return this.posAt(t, this.off);
+  }
+}
+
+// ======================================================================= 画面
+const $ = id => document.getElementById(id);
+const eng = new LTCOut();
+const st = { regen: false, hold: null, gen: null, drop: true, utc: false, msg: "" };
+const AMBER = "#ffb15c";
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem("ltc_ios") || "{}");
+    if (s.drop === false) st.drop = false;
+    if (s.utc) st.utc = true;
+    if (typeof s.level === "number") $("lvl").value = s.level;
+    if (s.chan) eng.chan = s.chan;
+    if (typeof s.ofs === "number") { eng.userOffset = s.ofs / 1000; $("ofs").value = s.ofs; }
+    if (s.preset) $("preset").value = s.preset;
+  } catch (_) {}
+}
+function save() {
+  try {
+    localStorage.setItem("ltc_ios", JSON.stringify({ drop: st.drop, utc: st.utc, level: +$("lvl").value,
+      chan: eng.chan, ofs: Math.round(eng.userOffset * 1000), preset: $("preset").value }));
+  } catch (_) {}
+}
+
+function setSeg(id, v) { for (const b of $(id).children) b.classList.toggle("sel", b.dataset.v === v); }
+function applyUI() {
+  eng.drop = st.drop; eng.utc = st.utc; eng.level = +$("lvl").value;
+  setSeg("dfSeg", st.drop ? "DF" : "NDF");
+  setSeg("chSeg", eng.chan);
+  $("utcChk").classList.toggle("on", st.utc); $("utcChk").firstChild.textContent = st.utc ? "✓" : "";
+  $("head").textContent = "PC TIME → AUDIO LTC · 29.97 fps " + (st.drop ? "DROP FRAME" : "NON-DROP FRAME");
+  const lv = $("lvl"); lv.style.setProperty("--p", ((lv.value - lv.min) / (lv.max - lv.min) * 100) + "%");
+  $("lvlVal").textContent = `${lv.value} dBFS`;
+  ofsPending();
+  save();
+}
+
+// ---- 出力開始 / 停止
+let wakeLock = null, silentEl = null;
+async function keepAwake() {
+  try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch (_) { wakeLock = null; }
+}
+function unlockSilentSwitch() {
+  // 消音スイッチがオンでも鳴らす（iOS 16.4+）＋古い iOS 向けに無音の <audio> を流す
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (_) {}
+  try {
+    if (!silentEl) {
+      const sr = 8000, n = 800, b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
+      const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+      w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true);
+      v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true);
+      v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
+      silentEl = new Audio(URL.createObjectURL(new Blob([b], { type: "audio/wav" })));
+      silentEl.loop = true; silentEl.setAttribute("playsinline", "");
+    }
+    silentEl.play().catch(() => {});
+  } catch (_) {}
+}
+
+async function toggle() {
+  if (eng.running) {
+    eng.stop();
+    if (silentEl) silentEl.pause();
+    if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+  } else {
+    unlockSilentSwitch();
+    applyUI();
+    let origin = null;
+    if (st.regen && st.hold && st.hold.drop === st.drop) { origin = { preset: st.hold.label }; st.hold = null; }
+    else if (st.regen && st.gen && st.gen.drop === st.drop) origin = { gen: st.gen };
+    else if (st.regen) origin = { regen: true };
+    try {
+      $("startBtn").disabled = true;
+      await eng.start(origin);
+      keepAwake();
+      st.msg = "";
+    } catch (e) {
+      st.msg = "音声を開始できませんでした: " + e.message;
+      eng.stop();
+    } finally { $("startBtn").disabled = false; }
+  }
+  updateButtons();
+}
+
+function updateButtons() {
+  const b = $("startBtn");
+  b.textContent = eng.running ? "■ 停止" : "▶ 出力開始";
+  b.classList.toggle("on", eng.running);
+  const r = $("regenBtn");
+  r.classList.toggle("on", st.regen);
+  r.innerHTML = st.regen ? "REGEN<br>ON" : "REGEN<br>(JAM)";
+}
+
+// ---- REGEN / PRESET / START / PC TIMEに戻す
+function setRegen(on) {
+  if (st.regen === on) return;
+  st.regen = on;
+  if (eng.running) eng.setMode(on ? { freerun: true } : { freerun: false });
+  if (!on) st.hold = null;
+  updateButtons();
+}
+function parsePreset() {
+  try {
+    const tc = parseTC($("preset").value, st.drop);
+    $("preset").classList.remove("bad");
+    $("preset").value = tcString(tc, st.drop);
+    st.msg = ""; save();
+    return { label: tcToLabel(tc, st.drop), drop: st.drop };
+  } catch (e) {
+    $("preset").classList.add("bad");
+    st.msg = "プリセット: " + e.message;
+    return null;
+  }
+}
+function doPreset() {
+  const p = parsePreset(); if (!p) return;
+  setRegen(true);
+  st.hold = p;
+}
+function doPresetStart() {
+  const p = st.hold || parsePreset(); if (!p) return;
+  st.hold = null;
+  if (eng.running) {
+    st.regen = true; updateButtons();
+    eng.setMode({ freerun: true, P0: p.label });
+  } else {
+    setRegen(true);
+    st.gen = { e0: Date.now() / 1000, P: p.label, drop: p.drop };
+  }
+}
+function backToPC() {
+  setRegen(false);
+  st.hold = null; st.gen = null; st.msg = "";
+}
+
+// ---- DF / NDF（REGEN 中は同じ TC のまま数え方だけ変える）
+function setDrop(drop) {
+  if (drop === st.drop) return;
+  const conv = P => { const m = Math.floor(P); return tcToLabel(labelToTC(m, st.drop), drop) + (P - m); };
+  if (eng.running && st.regen) {
+    const P = eng.posAt(eng.nextS / eng.sr, eng.off);
+    st.drop = drop; eng.drop = drop; eng.cache.clear();
+    eng.setMode({ freerun: true, P0: conv(P) });
+  } else {
+    if (st.gen) st.gen = { e0: st.gen.e0, P: conv(st.gen.P), drop };
+    if (st.hold) st.hold = null;
+    st.drop = drop; eng.drop = drop; eng.cache.clear();
+  }
+  const v = $("preset").value;
+  try { $("preset").value = tcString(parseTC(v, drop), drop); } catch (_) {}
+  applyUI();
+}
+
+// ---- PC TIME補正
+function ofsPending() {
+  const v = parseFloat($("ofs").value);
+  const pend = !(Number.isFinite(v) && Math.abs(v / 1000 - eng.userOffset) < 1e-9);
+  $("ofsSet").classList.toggle("pend", pend);
+}
+function setOffset() {
+  let v = parseFloat($("ofs").value);
+  if (!Number.isFinite(v)) { $("ofs").value = Math.round(eng.userOffset * 1000); ofsPending(); return; }
+  v = Math.max(-2000, Math.min(2000, v));
+  $("ofs").value = v;
+  eng.userOffset = v / 1000;
+  ofsPending(); save();
+}
+
+// ---- 表示（約 30 回/秒）
+function fmtDiff(d) {
+  const fr = d * FPS;
+  if (Math.abs(d) < 10) return `${(fr >= 0 ? "+" : "") + fr.toFixed(1)} フレーム（${(d >= 0 ? "+" : "") + (d * 1000).toFixed(0)} ms）`;
+  const a = Math.abs(d);
+  return `${d >= 0 ? "+" : "-"}${Math.floor(a / 3600)}:${p2(Math.floor(a % 3600 / 60))}:${(a % 60).toFixed(1).padStart(4, "0")}`;
+}
+// 大きい TC を画面幅いっぱいに（フォントの幅は機種で違うので実測して合わせる）
+function fitTC() {
+  const el = $("tc"), w = el.parentElement.clientWidth, cw = el.getBoundingClientRect().width;
+  if (!w || !cw || (cw <= w && cw > w * 0.94)) return;      // ちょうど収まっていれば何もしない
+  const fs = parseFloat(getComputedStyle(el.parentElement).fontSize);
+  el.parentElement.style.fontSize = Math.max(24, Math.min(110, Math.floor(fs * w / cw * 0.97))) + "px";
+}
+let lastDraw = 0;
+function draw(ts) {
+  requestAnimationFrame(draw);
+  if (ts - lastDraw < 30) return;
+  lastDraw = ts;
+  const t = Date.now() / 1000, drop = st.drop;
+  const pcSec = ssm(t, st.utc);
+  let P = eng.running ? eng.onAir() : null;
+  const hold = (!eng.running && st.hold && st.hold.drop === drop) ? st.hold : null;
+  if (hold) P = hold.label;
+  else if (P == null && st.regen && st.gen && st.gen.drop === drop) P = st.gen.P + (t - st.gen.e0) * FPS;
+  else if (P != null) st.gen = { e0: t, P, drop };
+  let ofsUsed = false;
+  if (P == null) {                                   // PC TIME（補正込み）から計算
+    const sec = ssm(t + eng.userOffset, st.utc), f = sec * FPS, n = Math.floor(f);
+    P = frameLabel(n, drop) + (f - n);
+    ofsUsed = true;
+  } else if (eng.running && !st.regen) ofsUsed = true;
+  const m = Math.floor(P), tc = labelToTC(m, drop);
+  const tcSec = tc[0] * 3600 + tc[1] * 60 + tc[2] + (tc[3] + (P - m)) / 30;
+  let d = tcSec - pcSec; if (d > 43200) d -= 86400; else if (d < -43200) d += 86400;
+  $("tc").textContent = tcString(tc, drop);
+  fitTC();
+  const dt = new Date(t * 1000);
+  const ymd = st.utc
+    ? `${dt.getUTCFullYear()}-${p2(dt.getUTCMonth() + 1)}-${p2(dt.getUTCDate())} ${p2(dt.getUTCHours())}:${p2(dt.getUTCMinutes())}:${p2(dt.getUTCSeconds())}`
+    : `${dt.getFullYear()}-${p2(dt.getMonth() + 1)}-${p2(dt.getDate())} ${p2(dt.getHours())}:${p2(dt.getMinutes())}:${p2(dt.getSeconds())}`;
+  $("clock").textContent = `PC TIME  ${ymd}.${String(dt.getMilliseconds()).padStart(3, "0")}${st.utc ? " UTC" : ""}`;
+  const fr = d * FPS, uo = eng.userOffset;
+  let note = "";
+  if (hold) note = "  ／ PRESET 待機中（START か出力開始でこの値から）";
+  else if (st.regen) note = (eng.running ? "  ／ REGEN 中（合わせ直さない）" : "  ／ REGEN 中（停止中も内部で継続）")
+                            + (Math.abs(uo) >= 0.0005 ? "・PC TIME補正は無効" : "");
+  else if (ofsUsed && Math.abs(uo) >= 0.0005) note = `  （PC TIME補正 ${(uo >= 0 ? "+" : "") + (uo * 1000).toFixed(0)} ms 込み）`;
+  $("diff").textContent = `TC − PC TIME  ${fmtDiff(d)}` + (fr >= 0.5 ? "  TC が進み" : fr <= -0.5 ? "  TC が遅れ" : "") + note;
+  $("diff").classList.toggle("warn", Math.abs(fr) >= 3);
+  $("lamp").classList.toggle("on", eng.running && Math.floor(t * 2) % 2 === 0);
+  $("msg").textContent = st.msg;
+
+  const lines = [];
+  if (eng.running) {
+    const c = eng.ctx, lat = (c.outputLatency || 0) + (c.baseLatency || 0);
+    lines.push(`【音声】出力中  ${c.sampleRate} Hz  ${eng.chan === "LR" ? "L+R" : eng.chan}   出力遅延 ${lat ? (lat * 1000).toFixed(1) + " ms" : "不明"}` +
+               `   時刻合わせ ${eng.tsSupported ? "出力タイムスタンプ" : "推定"}`);
+    lines.push(`       TC補正(ジャム) ${eng.jams} 回` + (eng.underruns ? `   ※途切れ ${eng.underruns} 回（画面ロック・アプリ切替で発生）` : "") +
+               `   画面ロック防止 ${wakeLock ? "有効" : "無効（自動ロックを「なし」に）"}`);
+  }
+  $("status").textContent = lines.join("\n");
+}
+
+// ---- イベント
+$("startBtn").onclick = toggle;
+$("regenBtn").onclick = () => setRegen(!st.regen);
+$("presetBtn").onclick = doPreset;
+$("pstartBtn").onclick = doPresetStart;
+$("pcBtn").onclick = backToPC;
+$("preset").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); doPreset(); $("preset").blur(); } });
+for (const b of $("dfSeg").children) b.onclick = () => setDrop(b.dataset.v === "DF");
+for (const b of $("chSeg").children) b.onclick = () => { eng.chan = b.dataset.v; applyUI(); };
+$("utcChk").onclick = () => { st.utc = !st.utc; applyUI(); };
+$("lvl").addEventListener("input", applyUI);
+$("ofs").addEventListener("input", ofsPending);
+$("ofs").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); setOffset(); $("ofs").blur(); } });
+$("ofsSet").onclick = setOffset;
+$("ofsClr").onclick = () => { $("ofs").value = 0; setOffset(); };
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && eng.running) {
+    keepAwake();
+    eng.ctx.resume().catch(() => {});
+  }
+});
+
+// オフライン対応（GitHub Pages など自分のサイトに置いたとき。claude.ai のページでは使われない）
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost") && !/claude\.ai|claudeusercontent/.test(location.hostname)) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+load(); applyUI(); updateButtons();
+requestAnimationFrame(draw);
 </script>
 </body>
 </html>
