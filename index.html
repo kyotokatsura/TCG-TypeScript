@@ -43,6 +43,7 @@
   .row.nw { flex-wrap: nowrap; }
   .row.nw input { flex: 1 1 0; min-width: 0; width: 0; }
   .row.nw button { flex: 0 0 auto; padding: 9px 10px; }
+  .row.nw button.step { flex: 1 1 0; }
   .cap { font-size: 12px; color: var(--dim); margin: 14px 0 -6px; }
   .card .cap { margin-top: 14px; }
   @media (max-width: 380px) {
@@ -131,6 +132,10 @@
       <input type="number" id="ofs" value="0" step="1" min="-2000" max="2000" inputmode="numeric">
       <button id="ofsSet">補正</button>
       <button id="ofsClr">補正無</button>
+    </div>
+    <div class="row nw">
+      <button id="ofsM" class="step">−100 ms</button>
+      <button id="ofsP" class="step">＋100 ms</button>
     </div>
   </div>
 
@@ -620,6 +625,13 @@ $("ofs").addEventListener("input", ofsPending);
 $("ofs").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); setOffset(); $("ofs").blur(); } });
 $("ofsSet").onclick = setOffset;
 $("ofsClr").onclick = () => { $("ofs").value = 0; setOffset(); };
+function stepOffset(d) {   // 入力欄の値に d ms を足して、すぐ反映
+  const v = parseFloat($("ofs").value);
+  $("ofs").value = (Number.isFinite(v) ? v : Math.round(eng.userOffset * 1000)) + d;
+  setOffset();
+}
+$("ofsM").onclick = () => stepOffset(-100);
+$("ofsP").onclick = () => stepOffset(100);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && eng.running) {
     keepAwake();
