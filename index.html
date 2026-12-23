@@ -103,7 +103,6 @@
   <div class="row">
     <span class="label">タイムコード</span>
     <div class="seg" id="dfSeg"><button data-v="DF" class="sel">DF</button><button data-v="NDF">NDF</button></div>
-    <span class="chk" id="utcChk"><i></i>UTC</span>
   </div>
 
   <div class="cap">プリセット</div>
@@ -388,7 +387,6 @@ function load() {
   try {
     const s = JSON.parse(localStorage.getItem("ltc_ios") || "{}");
     if (s.drop === false) st.drop = false;
-    if (s.utc) st.utc = true;
     if (typeof s.level === "number") $("lvl").value = s.level;
     if (s.chan) eng.chan = s.chan;
     if (typeof s.ofs === "number") { eng.userOffset = s.ofs / 1000; $("ofs").value = s.ofs; }
@@ -397,7 +395,7 @@ function load() {
 }
 function save() {
   try {
-    localStorage.setItem("ltc_ios", JSON.stringify({ drop: st.drop, utc: st.utc, level: +$("lvl").value,
+    localStorage.setItem("ltc_ios", JSON.stringify({ drop: st.drop, level: +$("lvl").value,
       chan: eng.chan, ofs: Math.round(eng.userOffset * 1000), preset: $("preset").value }));
   } catch (_) {}
 }
@@ -407,7 +405,6 @@ function applyUI() {
   eng.drop = st.drop; eng.utc = st.utc; eng.level = +$("lvl").value;
   setSeg("dfSeg", st.drop ? "DF" : "NDF");
   setSeg("chSeg", eng.chan);
-  $("utcChk").classList.toggle("on", st.utc); $("utcChk").firstChild.textContent = st.utc ? "✓" : "";
   $("head").textContent = "PC TIME → AUDIO LTC · 29.97 fps " + (st.drop ? "DROP FRAME" : "NON-DROP FRAME");
   const lv = $("lvl"); lv.style.setProperty("--p", ((lv.value - lv.min) / (lv.max - lv.min) * 100) + "%");
   $("lvlVal").textContent = `${lv.value} dBFS`;
@@ -619,7 +616,6 @@ $("pcBtn").onclick = backToPC;
 $("preset").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); doPreset(); $("preset").blur(); } });
 for (const b of $("dfSeg").children) b.onclick = () => setDrop(b.dataset.v === "DF");
 for (const b of $("chSeg").children) b.onclick = () => { eng.chan = b.dataset.v; applyUI(); };
-$("utcChk").onclick = () => { st.utc = !st.utc; applyUI(); };
 $("lvl").addEventListener("input", applyUI);
 $("ofs").addEventListener("input", ofsPending);
 $("ofs").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); setOffset(); $("ofs").blur(); } });
