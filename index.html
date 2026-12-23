@@ -89,9 +89,9 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="head" id="head">PC TIME → AUDIO LTC · 29.97 fps DROP FRAME</div>
+  <div class="head" id="head">Device TIME → AUDIO LTC · 29.97 fps DROP FRAME</div>
   <div class="tc"><span id="tc">--:--:--;--</span></div>
-  <div class="sub" id="clock">PC TIME</div>
+  <div class="sub" id="clock">Device TIME</div>
   <div class="sub" id="diff"></div>
 
   <div class="row">
@@ -112,7 +112,7 @@
     <button id="pstartBtn" class="red">START</button>
   </div>
   <div class="row">
-    <button id="pcBtn">PC TIMEに戻す</button>
+    <button id="pcBtn">Device TIMEに戻す</button>
   </div>
   <div class="msg" id="msg"></div>
 
@@ -126,7 +126,7 @@
       <span class="label">出力チャンネル</span>
       <div class="seg" id="chSeg"><button data-v="L" class="sel">L</button><button data-v="R">R</button><button data-v="LR">L+R</button></div>
     </div>
-    <div class="cap">PC TIME補正（ms・＋で先行）</div>
+    <div class="cap">Device TIME補正（ms・＋で先行）</div>
     <div class="row nw">
       <button id="ofsM" class="step">−100 ms</button>
       <button id="ofsP" class="step">＋100 ms</button>
@@ -226,7 +226,7 @@ class LTCOut {
   constructor() {
     this.ctx = null; this.running = false;
     this.drop = true; this.utc = false; this.level = -10; this.chan = "L";
-    this.userOffset = 0;          // 秒（PC TIME のときだけ使う）
+    this.userOffset = 0;          // 秒（Device TIME のときだけ使う）
     this.off = null;              // AudioContext の時刻 → その音が鳴る実時刻（エポック秒）
     this.offTarget = null;
     this.est = [];
@@ -404,7 +404,7 @@ function applyUI() {
   eng.drop = st.drop; eng.utc = st.utc; eng.level = +$("lvl").value;
   setSeg("dfSeg", st.drop ? "DF" : "NDF");
   setSeg("chSeg", eng.chan);
-  $("head").textContent = "PC TIME → AUDIO LTC · 29.97 fps " + (st.drop ? "DROP FRAME" : "NON-DROP FRAME");
+  $("head").textContent = "Device TIME → AUDIO LTC · 29.97 fps " + (st.drop ? "DROP FRAME" : "NON-DROP FRAME");
   const lv = $("lvl"); lv.style.setProperty("--p", ((lv.value - lv.min) / (lv.max - lv.min) * 100) + "%");
   $("lvlVal").textContent = `${lv.value} dBFS`;
   ofsPending();
@@ -467,7 +467,7 @@ function updateButtons() {
   r.innerHTML = st.regen ? "REGEN<br>ON" : "REGEN<br>(JAM)";
 }
 
-// ---- REGEN / PRESET / START / PC TIMEに戻す
+// ---- REGEN / PRESET / START / Device TIMEに戻す
 function setRegen(on) {
   if (st.regen === on) return;
   st.regen = on;
@@ -527,7 +527,7 @@ function setDrop(drop) {
   applyUI();
 }
 
-// ---- PC TIME補正
+// ---- Device TIME補正
 function ofsPending() {
   const v = parseFloat($("ofs").value);
   const pend = !(Number.isFinite(v) && Math.abs(v / 1000 - eng.userOffset) < 1e-9);
@@ -569,7 +569,7 @@ function draw(ts) {
   else if (P == null && st.regen && st.gen && st.gen.drop === drop) P = st.gen.P + (t - st.gen.e0) * FPS;
   else if (P != null) st.gen = { e0: t, P, drop };
   let ofsUsed = false;
-  if (P == null) {                                   // PC TIME（補正込み）から計算
+  if (P == null) {                                   // Device TIME（補正込み）から計算
     const sec = ssm(t + eng.userOffset, st.utc), f = sec * FPS, n = Math.floor(f);
     P = frameLabel(n, drop) + (f - n);
     ofsUsed = true;
@@ -583,14 +583,14 @@ function draw(ts) {
   const ymd = st.utc
     ? `${dt.getUTCFullYear()}-${p2(dt.getUTCMonth() + 1)}-${p2(dt.getUTCDate())} ${p2(dt.getUTCHours())}:${p2(dt.getUTCMinutes())}:${p2(dt.getUTCSeconds())}`
     : `${dt.getFullYear()}-${p2(dt.getMonth() + 1)}-${p2(dt.getDate())} ${p2(dt.getHours())}:${p2(dt.getMinutes())}:${p2(dt.getSeconds())}`;
-  $("clock").textContent = `PC TIME  ${ymd}.${String(dt.getMilliseconds()).padStart(3, "0")}${st.utc ? " UTC" : ""}`;
+  $("clock").textContent = `Device TIME  ${ymd}.${String(dt.getMilliseconds()).padStart(3, "0")}${st.utc ? " UTC" : ""}`;
   const fr = d * FPS, uo = eng.userOffset;
   let note = "";
   if (hold) note = "  ／ PRESET 待機中（START か出力開始でこの値から）";
   else if (st.regen) note = (eng.running ? "  ／ REGEN 中（合わせ直さない）" : "  ／ REGEN 中（停止中も内部で継続）")
-                            + (Math.abs(uo) >= 0.0005 ? "・PC TIME補正は無効" : "");
-  else if (ofsUsed && Math.abs(uo) >= 0.0005) note = `  （PC TIME補正 ${(uo >= 0 ? "+" : "") + (uo * 1000).toFixed(0)} ms 込み）`;
-  $("diff").textContent = `TC − PC TIME  ${fmtDiff(d)}` + (fr >= 0.5 ? "  TC が進み" : fr <= -0.5 ? "  TC が遅れ" : "") + note;
+                            + (Math.abs(uo) >= 0.0005 ? "・Device TIME補正は無効" : "");
+  else if (ofsUsed && Math.abs(uo) >= 0.0005) note = `  （Device TIME補正 ${(uo >= 0 ? "+" : "") + (uo * 1000).toFixed(0)} ms 込み）`;
+  $("diff").textContent = `TC − Device TIME  ${fmtDiff(d)}` + (fr >= 0.5 ? "  TC が進み" : fr <= -0.5 ? "  TC が遅れ" : "") + note;
   $("diff").classList.toggle("warn", Math.abs(fr) >= 3);
   $("lamp").classList.toggle("on", eng.running && Math.floor(t * 2) % 2 === 0);
   $("msg").textContent = st.msg;
